@@ -26,6 +26,9 @@ func (s *Server) staticHandler() http.Handler {
 		if strings.HasPrefix(r.URL.Path, "/static/") {
 			r2 := r.Clone(r.Context())
 			r2.URL.Path = strings.TrimPrefix(r.URL.Path, "/static")
+			// Revalidate every load so a deploy shows up immediately instead of
+			// Cloudflare/browsers serving stale JS/CSS for hours.
+			w.Header().Set("Cache-Control", "no-cache")
 			files.ServeHTTP(w, r2)
 			return
 		}
