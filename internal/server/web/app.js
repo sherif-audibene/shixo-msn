@@ -381,12 +381,12 @@
   let modalItem = null;
   let editing = false;
   let revealPwd = false; // reset on every openModal()
-  let preview = true;    // markdown preview is the default view
+  let preview = false;   // set per item in openModal() via looksLikeMarkdown()
   function openModal(it) {
     modalItem = it;
     editing = false;
     revealPwd = false;
-    preview = true;
+    preview = it.kind === 'text' && looksLikeMarkdown(it.text || '');
     const ttl = it.title ? `${it.title}   ·   ` : '';
     $('modalTitle').textContent = ttl + new Date(it.created_at).toLocaleString() + '   from ' + it.source;
     $('editTitle').value = it.title || '';
@@ -473,6 +473,11 @@
   $('modalClose').addEventListener('click', closeModal);
   $('modal').addEventListener('click', (e) => { if (e.target === $('modal')) closeModal(); });
   $('modalEdit').addEventListener('click', () => { editing = true; applyModalMode(); });
+  // ponytail: heuristic. A lone "# foo" is NOT a signal (every shell comment looks like that);
+  // fences, ##+ headings, tables, links, lists, bold are. Raw/Preview toggle covers misses.
+  function looksLikeMarkdown(t) {
+    return /^```|^#{2,6} \S|^\|.*\|\s*$|\[[^\]]+\]\([^)]+\)|^\s*[-*] \[[ x]\] |^\s*[-*+] \S|^\s*\d+\. \S|\*\*\S/m.test(t);
+  }
   async function loadPreview(it) {
     const r = await apiFetch('/api/items/' + it.id + '/html');
     if (modalItem !== it) return; // modal closed/switched meanwhile
