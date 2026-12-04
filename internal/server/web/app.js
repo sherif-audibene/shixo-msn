@@ -33,8 +33,20 @@
     if (i > 0 && i <= 12) return s.slice(0, i);
     return s.length > 12 ? s.slice(0, 12) : s;
   }
-  function oneLine(s) {
-    return (s || '').replace(/\r\n|\r|\n/g, ' ↵ ');
+  // One readable line for the history row: drop blank/fence lines, markdown
+  // markers and #### banners, a first line that repeats the title; join with " · ".
+  function summary(text, title) {
+    const lines = (text || '').split(/\r\n|\r|\n/)
+      .map(l => l.trim())
+      .filter(l => l && !l.startsWith('```'))
+      .map(l => l
+        .replace(/^(#+|>|[-*+](\s+\[[ xX]\])?|\d+\.)\s+/, '') // heading/quote/list/task marker
+        .replace(/\s*#{3,}\s*$/, '').replace(/^#{3,}\s*/, '')     // ##### banners
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')                    // [text](url) -> text
+        .replace(/(\*\*|__|~~|`)/g, ''))                           // bold/strike/code
+      .filter(Boolean);
+    if (title && lines[0] && lines[0].toLowerCase() === title.trim().toLowerCase()) lines.shift();
+    return lines.join('  ·  ');
   }
   const PASSWORD_FOLDER = 'passwords';
   const PASSWORD_MASK = '••••••••';
@@ -184,7 +196,7 @@
       const k = document.createElement('span'); k.className = 'kind';
       if (it.kind === 'text') {
         k.textContent = 'text';
-        const preview = isPasswordItem(it) ? PASSWORD_MASK : oneLine(it.text || '').slice(0, 200);
+        const preview = isPasswordItem(it) ? PASSWORD_MASK : summary(it.text, it.title).slice(0, 300);
         pv.append(k, preview);
       } else {
         k.textContent = 'file';
