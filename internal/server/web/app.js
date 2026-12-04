@@ -381,10 +381,12 @@
   let modalItem = null;
   let editing = false;
   let revealPwd = false; // reset on every openModal()
+  let preview = true;    // markdown preview is the default view
   function openModal(it) {
     modalItem = it;
     editing = false;
     revealPwd = false;
+    preview = true;
     const ttl = it.title ? `${it.title}   ·   ` : '';
     $('modalTitle').textContent = ttl + new Date(it.created_at).toLocaleString() + '   from ' + it.source;
     $('editTitle').value = it.title || '';
@@ -396,7 +398,10 @@
       ta.value = it.text || '';
       ta.readOnly = true;
       ta.id = 'modalText';
-      body.appendChild(ta);
+      const md = document.createElement('div');
+      md.id = 'modalMd'; md.className = 'md hidden';
+      body.append(ta, md);
+      if (!isPasswordItem(it)) loadPreview(it);
     } else {
       const dl = document.createElement('dl'); dl.className = 'filemeta';
       const rows = [
@@ -421,6 +426,15 @@
     const meta = $('modalMeta'), editBtn = $('modalEdit'), cancelBtn = $('modalCancel'),
           primary = $('modalPrimary'), revealBtn = $('modalReveal');
     const pwd = isPasswordItem(it);
+    const previewBtn = $('modalPreview');
+    const canPreview = it.kind === 'text' && !pwd && !editing;
+    previewBtn.classList.toggle('hidden', !canPreview);
+    previewBtn.textContent = preview ? 'Raw' : 'Preview';
+    if (it.kind === 'text') {
+      const on = canPreview && preview;
+      $('modalText').classList.toggle('hidden', on);
+      $('modalMd').classList.toggle('hidden', !on);
+    }
     if (editing) {
       meta.classList.remove('hidden');
       editBtn.classList.add('hidden');
@@ -459,6 +473,13 @@
   $('modalClose').addEventListener('click', closeModal);
   $('modal').addEventListener('click', (e) => { if (e.target === $('modal')) closeModal(); });
   $('modalEdit').addEventListener('click', () => { editing = true; applyModalMode(); });
+  async function loadPreview(it) {
+    const r = await apiFetch('/api/items/' + it.id + '/html');
+    if (modalItem !== it) return; // modal closed/switched meanwhile
+    // server renders with goldmark, raw HTML stripped
+    $('modalMd').innerHTML = r.ok ? await r.text() : '<p class="error">render failed: ' + r.status + '</p>';
+  }
+  $('modalPreview').addEventListener('click', () => { preview = !preview; applyModalMode(); });
   $('modalReveal').addEventListener('click', () => { revealPwd = !revealPwd; applyModalMode(); });
   $('modalCancel').addEventListener('click', () => {
     editing = false;

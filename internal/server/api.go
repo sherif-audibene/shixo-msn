@@ -383,6 +383,16 @@ func (s *Server) handleItem(w http.ResponseWriter, r *http.Request) {
 		s.serveContent(w, r, it, path)
 		return
 	}
+	if len(parts) == 2 && parts[1] == "html" && it.Kind == proto.KindText {
+		out, err := renderMarkdown(it.Text)
+		if err != nil {
+			http.Error(w, "render: "+err.Error(), http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		io.WriteString(w, out)
+		return
+	}
 	writeJSON(w, it)
 }
 
