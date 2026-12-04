@@ -9,6 +9,7 @@
   let token = localStorage.getItem(TOKEN_KEY) || '';
   let items = [];          // newest first
   let query = '';
+  let shown = [];          // items currently rendered in the list, for ←/→ in the modal
   let folderFilter = '';   // '' all, '\x00' uncategorized, else exact match
   let ws = null;
   let source = '';
@@ -175,6 +176,7 @@
     sel.value = cur || folderFilter || '';
   }
   function renderList(visible) {
+    shown = visible;
     const ol = $('history');
     ol.innerHTML = '';
     visible.forEach(it => {
@@ -535,6 +537,27 @@
       else { saveFile(it); }
       closeModal();
     }
+  });
+
+  // Modal shortcuts: ←/→ prev/next, R raw/preview, E edit, C copy, Esc close (or cancel edit).
+  // Plain keys only, so Cmd/Ctrl+C still copies a text selection.
+  document.addEventListener('keydown', (e) => {
+    if (!modalItem || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'Escape') { e.preventDefault(); (editing ? $('modalCancel') : $('modalClose')).click(); return; }
+    if (editing) return; // typing in the editor / title / folder fields
+    const show = (b) => !b.classList.contains('hidden') && b.click();
+    switch (e.key) {
+      case 'ArrowLeft': case 'ArrowRight': {
+        const i = shown.findIndex(x => x.id === modalItem.id) + (e.key === 'ArrowRight' ? 1 : -1);
+        if (i >= 0 && i < shown.length) openModal(shown[i]);
+        break;
+      }
+      case 'r': case 'R': show($('modalPreview')); break;
+      case 'e': case 'E': show($('modalEdit')); break;
+      case 'c': case 'C': if (modalItem.kind === 'text') $('modalPrimary').click(); break; // files: Save… stays click-only
+      default: return;
+    }
+    e.preventDefault();
   });
 
   // ---------- search / filter ----------

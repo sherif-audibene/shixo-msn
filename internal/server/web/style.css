@@ -213,6 +213,8 @@ progress { width: 100%; height: 6px; }
 #modalBody .filemeta dt { color: var(--muted); }
 #modalBody .filemeta dd { margin: 0; word-break: break-all; }
 .modal-actions { display: flex; gap: 8px; align-items: center; }
+#modalKeys { font-size: 12px; margin-left: 8px; }
+@media (max-width: 800px) { #modalKeys { display: none; } }
 
 /* DROP OVERLAY */
 #dropOverlay {
