@@ -368,7 +368,13 @@
       if (!r.ok) { alert('fetch failed'); return; }
       text = await r.text();
     }
-    try { await navigator.clipboard.writeText(text); } catch { /* ignore */ }
+    try { await navigator.clipboard.writeText(copyable(text)); } catch { /* ignore */ }
+  }
+  // A markdown item with exactly one fenced code block copies just that code,
+  // so a formatted command still pastes straight into a terminal.
+  function copyable(text) {
+    const blocks = [...text.matchAll(/^```[^\n]*\n([\s\S]*?)\n```[ \t]*$/gm)];
+    return blocks.length === 1 ? blocks[0][1] : text;
   }
   function saveFile(it) {
     // Add token via query because <a download> can't set headers.
