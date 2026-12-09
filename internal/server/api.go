@@ -391,8 +391,10 @@ func (s *Server) handleItem(w http.ResponseWriter, r *http.Request) {
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		// Cloudflare's Email Obfuscation rewrites user@host (e.g. ssh targets)
-		// to "[email protected]"; these markers tell it to leave the item alone.
-		io.WriteString(w, "<!--email_off-->"+out+"<!--/email_off-->")
+		// to "[email protected]". The email_off markers alone didn't stop it on
+		// this fragment response; no-transform does (Cloudflare skips body rewrites).
+		w.Header().Set("Cache-Control", "no-transform")
+		io.WriteString(w,"<!--email_off-->"+out+"<!--/email_off-->")
 		return
 	}
 	writeJSON(w, it)
