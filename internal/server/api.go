@@ -390,7 +390,9 @@ func (s *Server) handleItem(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		io.WriteString(w, out)
+		// Cloudflare's Email Obfuscation rewrites user@host (e.g. ssh targets)
+		// to "[email protected]"; these markers tell it to leave the item alone.
+		io.WriteString(w, "<!--email_off-->"+out+"<!--/email_off-->")
 		return
 	}
 	writeJSON(w, it)
