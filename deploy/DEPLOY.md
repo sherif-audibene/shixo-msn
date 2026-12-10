@@ -97,6 +97,11 @@ Then:
 2. Add the printed public key to that remote's `~/.ssh/authorized_keys`.
 3. Test once: `sudo -u jenkins /opt/shixo-msn/deploy/backup.sh`.
 
+Monit emails an alert (via `monit-alert`) if the backup fails, hasn't run
+in 26h, or its log is missing; see `check-backup.sh` and `monit.conf`.
+If the server is rebuilt and `/var/log` is wiped, recreate the log:
+`sudo install -o jenkins -g jenkins -m 640 /dev/null /var/log/shixo-msn-backup.log`.
+
 **Layout on the remote:**
 
 ```
