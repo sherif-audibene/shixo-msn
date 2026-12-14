@@ -33,9 +33,9 @@ import (
 const appID = "com.sherifhamad.shixo-msn"
 
 var (
-	colorOK    = color.NRGBA{R: 76, G: 175, B: 80, A: 255}  // green
-	colorWarn  = color.NRGBA{R: 251, G: 188, B: 5, A: 255}  // amber
-	colorError = color.NRGBA{R: 234, G: 67, B: 53, A: 255}  // red
+	colorOK    = color.NRGBA{R: 76, G: 175, B: 80, A: 255} // green
+	colorWarn  = color.NRGBA{R: 251, G: 188, B: 5, A: 255} // amber
+	colorError = color.NRGBA{R: 234, G: 67, B: 53, A: 255} // red
 )
 
 type ui struct {
@@ -52,17 +52,18 @@ type ui struct {
 	query    string       // current search text (lowercased)
 	folder   string       // current folder filter; "" == all
 
-	list       *widget.List
-	titleBox   *widget.Entry
-	pasteBox   *widget.Entry
-	folderBox  *widget.SelectEntry
-	folderFilt *widget.Select
-	searchBox  *widget.Entry
-	statusDot  *canvas.Text
-	statusText *widget.Label
-	progress   *widget.ProgressBar
-	progLbl    *widget.Label
-	refreshBtn *widget.Button
+	list        *widget.List
+	titleBox    *widget.Entry
+	pasteBox    *widget.Entry
+	folderBox   *widget.SelectEntry
+	folderFilt  *widget.Select
+	searchBox   *widget.Entry
+	searchTimer *time.Timer // debounce for searchOlder
+	statusDot   *canvas.Text
+	statusText  *widget.Label
+	progress    *widget.ProgressBar
+	progLbl     *widget.Label
+	refreshBtn  *widget.Button
 
 	subMu     sync.Mutex
 	subCancel context.CancelFunc // cancels the current subscribe goroutine
@@ -255,8 +256,8 @@ func (u *ui) buildMain() {
 	// Title takes 2/3 width, folder takes 1/3 — adapter splits using a Grid.
 	titleFolderRow := container.New(layout.NewGridLayoutWithColumns(2), u.titleBox, u.folderBox)
 	compose := container.NewBorder(
-		titleFolderRow,                                  // top
-		container.NewVBox(composeButtons, u.progress),    // bottom
+		titleFolderRow, // top
+		container.NewVBox(composeButtons, u.progress), // bottom
 		nil, nil,
 		pasteScroll,
 	)
@@ -268,6 +269,7 @@ func (u *ui) buildMain() {
 	u.searchBox.OnChanged = func(s string) {
 		u.query = strings.ToLower(strings.TrimSpace(s))
 		u.applyFilter()
+		u.searchOlder(u.query)
 	}
 
 	u.folderFilt = widget.NewSelect([]string{folderAll}, func(v string) {
@@ -748,6 +750,36 @@ func (u *ui) refresh() {
 	u.items = items
 	u.mu.Unlock()
 	u.applyFilter()
+}
+
+// searchOlder asks the server for matches outside the loaded window and merges
+// them into u.items; the local filter then shows them. Debounced per keystroke.
+func (u *ui) searchOlder(q string) {
+	if u.searchTimer != nil {
+		u.searchTimer.Stop()
+	}
+	if q == "" {
+		return
+	}
+	u.searchTimer = time.AfterFunc(300*time.Millisecond, func() {
+		found, err := u.api.Search(u.ctx, q)
+		if err != nil {
+			return // local filter over loaded items still works
+		}
+		u.mu.Lock()
+		have := make(map[string]bool, len(u.items))
+		for _, x := range u.items {
+			have[x.ID] = true
+		}
+		for _, it := range found {
+			if !have[it.ID] {
+				u.items = append(u.items, it)
+			}
+		}
+		sort.Slice(u.items, func(i, j int) bool { return u.items[i].CreatedAt.After(u.items[j].CreatedAt) })
+		u.mu.Unlock()
+		u.applyFilter()
+	})
 }
 
 func (u *ui) subscribeLoop(ctx context.Context) {

@@ -177,6 +177,7 @@ func runList(api *client.API, args []string) {
 	fs := flag.NewFlagSet("list", flag.ExitOnError)
 	limit := fs.Int("n", 20, "max items to show (0 = all)")
 	folder := fs.String("d", "", "filter by folder")
+	query := fs.String("q", "", "search title, folder, filename, source and text (server-side, reaches old items)")
 	fieldsCSV := fs.String("f", "id,when,kind,source,folder,preview",
 		"comma-separated columns: id,when,kind,source,folder,title,preview,text,filename,size,sha256,mime")
 	maxWidth := fs.Int("w", 60, "max width per cell (0 = no per-cell cap)")
@@ -192,7 +193,7 @@ func runList(api *client.API, args []string) {
 		}
 	}
 
-	items, err := api.List(context.Background())
+	items, err := api.Search(context.Background(), *query)
 	if err != nil {
 		fail(err)
 	}

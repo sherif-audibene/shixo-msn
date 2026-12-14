@@ -312,7 +312,7 @@ func (s *Server) handleList(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "GET only", http.StatusMethodNotAllowed)
 		return
 	}
-	items, err := s.db.List(200)
+	items, err := s.db.List(200, strings.TrimSpace(r.URL.Query().Get("q")))
 	if err != nil {
 		http.Error(w, "db: "+err.Error(), http.StatusInternalServerError)
 		return
@@ -394,7 +394,7 @@ func (s *Server) handleItem(w http.ResponseWriter, r *http.Request) {
 		// to "[email protected]". The email_off markers alone didn't stop it on
 		// this fragment response; no-transform does (Cloudflare skips body rewrites).
 		w.Header().Set("Cache-Control", "no-transform")
-		io.WriteString(w,"<!--email_off-->"+out+"<!--/email_off-->")
+		io.WriteString(w, "<!--email_off-->"+out+"<!--/email_off-->")
 		return
 	}
 	writeJSON(w, it)

@@ -564,7 +564,23 @@
   $('searchInput').addEventListener('input', (e) => {
     query = e.target.value.trim();
     applyFilter();
+    clearTimeout(searchTimer);
+    if (query) searchTimer = setTimeout(searchOlder, 300, query);
   });
+  // Server-side search reaches items older than the loaded window; merge the
+  // hits into `items` and let the local filter show them.
+  let searchTimer;
+  async function searchOlder(q) {
+    try {
+      const r = await apiFetch('/api/items?q=' + encodeURIComponent(q));
+      if (!r.ok) return;
+      const have = new Set(items.map(i => i.id));
+      const extra = ((await r.json()).items || []).filter(i => !have.has(i.id));
+      if (!extra.length) return;
+      items = items.concat(extra).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+      applyFilter();
+    } catch (_) { /* local filter over loaded items still works */ }
+  }
   $('folderFilter').addEventListener('change', (e) => {
     folderFilter = e.target.value;
     applyFilter();

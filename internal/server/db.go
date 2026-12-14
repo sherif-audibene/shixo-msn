@@ -143,14 +143,19 @@ func (db *DB) Delete(id string) error {
 	return nil
 }
 
-// List returns items newest-first, capped at limit.
-func (db *DB) List(limit int) ([]proto.Item, error) {
+// List returns items newest-first, capped at limit. A non-empty q keeps only
+// items containing it (case-insensitive) in title, folder, filename, source or text.
+// ponytail: instr() full scan and ASCII-only lower(); move to FTS5 if the table gets big.
+func (db *DB) List(limit int, q string) ([]proto.Item, error) {
 	if limit <= 0 || limit > 1000 {
 		limit = 200
 	}
 	rows, err := db.sql.Query(`
 		SELECT id, kind, source, created_at, title, folder, text, filename, size, sha256, mime
-		FROM items ORDER BY created_at DESC LIMIT ?`, limit)
+		FROM items
+		WHERE ?1 = '' OR instr(lower(ifnull(title,'') || char(10) || ifnull(folder,'') || char(10) ||
+			ifnull(filename,'') || char(10) || source || char(10) || ifnull(text,'')), lower(?1)) > 0
+		ORDER BY created_at DESC LIMIT ?2`, q, limit)
 	if err != nil {
 		return nil, err
 	}

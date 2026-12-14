@@ -242,8 +242,12 @@ func (a *API) abortUpload(ctx context.Context, uploadID string) error {
 	return nil
 }
 
-func (a *API) List(ctx context.Context) ([]proto.Item, error) {
-	r, err := a.authReq(ctx, http.MethodGet, "/api/items", nil)
+func (a *API) List(ctx context.Context) ([]proto.Item, error) { return a.Search(ctx, "") }
+
+// Search lists the newest items matching q server-side ("" = no filter), so it
+// reaches items older than the default list window.
+func (a *API) Search(ctx context.Context, q string) ([]proto.Item, error) {
+	r, err := a.authReq(ctx, http.MethodGet, "/api/items?q="+url.QueryEscape(q), nil)
 	if err != nil {
 		return nil, err
 	}
